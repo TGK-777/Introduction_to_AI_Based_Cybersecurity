@@ -3,5 +3,3 @@
 .venv/
 .uv-cache/
 __pycache__/
-.chainlit/
-.files/

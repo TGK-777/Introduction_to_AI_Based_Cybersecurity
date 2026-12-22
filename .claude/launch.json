@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "home-weather-adjuster",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--directory", "Our Labs/lab4 LLM Agent Workflow", "streamlit", "run", "app.py", "--server.headless", "true", "--server.port", "8501"],
+      "port": 8501
+    }
+  ]
+}
