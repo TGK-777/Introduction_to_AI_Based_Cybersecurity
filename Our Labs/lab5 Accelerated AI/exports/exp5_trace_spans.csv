@@ -1,0 +1,17 @@
+TraceId,SpanId,ParentSpanId,ServiceName,SpanName,Timestamp,Duration_us,lab5_run_id,lab5_batch_size,lab5_inference_ms
+f5b138fe9ba2e5b5d479e6a12c3d9162,595653eed302a5fa,,lab5-locust-producer,produce.security_event,2026-12-23 15:04:28.088676600,35172000,exp5_dynbatch,5,
+f5b138fe9ba2e5b5d479e6a12c3d9162,a3ab630a3b8fb5d4,595653eed302a5fa,lab5-ai-worker,worker.process_batch,2026-12-23 15:04:28.316537200,72161600,exp5_dynbatch,16,36.329
+f5b138fe9ba2e5b5d479e6a12c3d9162,12f37dada0e5b5ef,a3ab630a3b8fb5d4,lab5-inference-server,inference_server.dynamic_batch,2026-12-23 15:04:28.341481000,8583900,exp5_dynbatch,,8.452
+f5b138fe9ba2e5b5d479e6a12c3d9162,58e7fdc33b173a94,a3ab630a3b8fb5d4,lab5-ai-worker,worker.threat_intel_lookup,2026-12-23 15:04:28.353360800,32282300,exp5_dynbatch,16,
+f5b138fe9ba2e5b5d479e6a12c3d9162,0b024e62df91e64e,595653eed302a5fa,lab5-ai-worker,worker.process_batch,2026-12-23 15:04:30.476683400,57245300,exp5_dynbatch,16,22.16
+f5b138fe9ba2e5b5d479e6a12c3d9162,cf73e739d2cdbaad,0b024e62df91e64e,lab5-inference-server,inference_server.dynamic_batch,2026-12-23 15:04:30.488483300,7096700,exp5_dynbatch,,6.991
+f5b138fe9ba2e5b5d479e6a12c3d9162,f346f1db72f38337,0b024e62df91e64e,lab5-ai-worker,worker.threat_intel_lookup,2026-12-23 15:04:30.499229400,32472900,exp5_dynbatch,16,
+f5b138fe9ba2e5b5d479e6a12c3d9162,f4bc08276abb77bc,595653eed302a5fa,lab5-ai-worker,worker.process_batch,2026-12-23 15:04:30.536583400,54162300,exp5_dynbatch,16,19.107
+f5b138fe9ba2e5b5d479e6a12c3d9162,8eb34a8b741e9ec3,f4bc08276abb77bc,lab5-inference-server,inference_server.dynamic_batch,2026-12-23 15:04:30.542016700,10635300,exp5_dynbatch,,10.532
+f5b138fe9ba2e5b5d479e6a12c3d9162,88d83fc3423c8331,f4bc08276abb77bc,lab5-ai-worker,worker.threat_intel_lookup,2026-12-23 15:04:30.555988700,32417100,exp5_dynbatch,16,
+f5b138fe9ba2e5b5d479e6a12c3d9162,37b66479a31ec63d,595653eed302a5fa,lab5-ai-worker,worker.process_batch,2026-12-23 15:04:30.645482600,59635400,exp5_dynbatch,16,22.128
+f5b138fe9ba2e5b5d479e6a12c3d9162,64e9988f1787e02b,37b66479a31ec63d,lab5-inference-server,inference_server.dynamic_batch,2026-12-23 15:04:30.656448500,7726500,exp5_dynbatch,,7.565
+f5b138fe9ba2e5b5d479e6a12c3d9162,a066695372e8294b,37b66479a31ec63d,lab5-ai-worker,worker.threat_intel_lookup,2026-12-23 15:04:30.667908000,32574400,exp5_dynbatch,16,
+f5b138fe9ba2e5b5d479e6a12c3d9162,5f5de14dd1b33644,595653eed302a5fa,lab5-ai-worker,worker.process_batch,2026-12-23 15:04:42.200988900,58291400,exp5_dynbatch,16,23.006
+f5b138fe9ba2e5b5d479e6a12c3d9162,b494a575bf3fb765,5f5de14dd1b33644,lab5-inference-server,inference_server.dynamic_batch,2026-12-23 15:04:42.219192000,2798000,exp5_dynbatch,,2.709
+f5b138fe9ba2e5b5d479e6a12c3d9162,5dcc5c7a69b6b9db,5f5de14dd1b33644,lab5-ai-worker,worker.threat_intel_lookup,2026-12-23 15:04:42.224350300,32223800,exp5_dynbatch,16,
