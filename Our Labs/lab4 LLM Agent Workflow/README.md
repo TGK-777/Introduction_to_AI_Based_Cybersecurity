@@ -1,5 +1,10 @@
 # Lab 4 · Home Weather Adjuster (Israel)
 
+Purpose of the lab
+
+This lab requires designing and implementing an original LLM agent system with at least two agents and at least one tool, built around a clearly defined scope.
+The goal is to demonstrate how a main agent can combine tools with the model's own knowledge, while a second agent protects the service from misuse and out-of-scope requests.
+
 An Israel-only home-comfort assistant. Ask for the temperature in any Israeli
 city or settlement (**except Dimona**) and you get the current temperature (an
 [Open-Meteo](https://open-meteo.com/) model estimate for that place) **and** a
