@@ -1,7 +1,25 @@
 # Lab 5 · High-Load ML Pipeline Testbed
 
+### Purpose of the Laboratory
+
+This laboratory is a **hands-on load-testing and performance-engineering testbed** for an event-driven, AI-assisted cybersecurity pipeline.
+
+In this lab, we will:
+
+* Focus on **stress-testing an ML detection pipeline under realistic and adversarial traffic**, rather than training complex deep-learning models.
+* Gradually introduce **varying loads** and observe **where and why the pipeline breaks**.
+* Observe **the behaviour of the Security Operations Centre (SOC)** as the pipeline is pushed.
+
+The testbed mirrors a real-world **Security Operations Centre (SOC) / Security Information and Event Management (SIEM)** streaming analytics environment composed of four core layers:
+
+1. **Load & Telemetry Generator** (`Locust`) — simulates corporate workstations and compromised hosts streaming security events at controllable rates and burst shapes.
+2. **Event Streaming Broker** (`Redpanda`) — decouples event ingestion from ML analysis, buffers traffic spikes, and partitions streams for parallel consumption.
+3. **ML Analyzer & Model Serving Layer** (`AI Worker` + optional `Dynamic Batching Server`) — encodes features, scores anomalies with `IsolationForest` (`sklearn` or compiled `Treelite`), and enriches detections with **MITRE ATT&CK** tactics and techniques.
+4. **Observability & Benchmarking Stack** (`ClickStack` + thin `Streamlit` companion) — collects real-time **Metrics, Distributed Traces, and SIEM Alert Logs** via OpenTelemetry into ClickHouse, visualises pipeline health live, and exports quantitative run comparisons for your lab report.
 
 ### Environment and measurement scope
+
+The setup runs on a **standard CPU-only laptop** (Windows, macOS, or Linux) with the four layers grouped across **two lightweight Docker containers** for running the core layers. Below are the computer's specifications:
 
 - **OS:** Windows 11 Home
 - **CPU:** Intel(R) Core(TM) Ultra 7 155U
