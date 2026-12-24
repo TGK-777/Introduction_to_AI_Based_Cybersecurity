@@ -9,9 +9,9 @@ A repository dedicated to the course designed by Dr. Andrei Kojukhov and Viaches
 
 [ShaharSidon](https://github.com/ShaharSidon) ← Shahar Sidon
 
-## Project Folder Navigation
+## AI SOC Improvement & Redesign Folder Navigation
 
-### Project README - [Click Here](https://github.com/TGK-777/Introduction_to_AI_Based_Cybersecurity/blob/main/Project/README.md)
+### AI SOC Improvement & Redesign README - [Click Here](https://github.com/TGK-777/Introduction_to_AI_Based_Cybersecurity/blob/main/Project/README.md)
 
 ## Course Labs Navigation
 
