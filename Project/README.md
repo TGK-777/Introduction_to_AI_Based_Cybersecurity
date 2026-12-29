@@ -2,11 +2,13 @@
 
 Our project aims to make a SOC system better by taking an existing SOC and redesigning its architecture based on our findings.
 
+**Existing SOC:** [Lab 2a — Morpheus Lite Agentic SOC](https://github.com/TGK-777/Introduction_to_AI_Based_Cybersecurity/tree/main/Our%20Labs/Lab2/Lab2a)
+
 Our plan consists of three main stages:
 
 ### 1. Examine an existing SOC
 
-We will assess the existing SOC by looking at:
+We assess the existing SOC by looking at:
 * What it currently offers within its scope.
 * What it misses and where its presentation can be improved.
 * What can be added, in addition to inserting a possible AI agent.
@@ -14,7 +16,7 @@ We will assess the existing SOC by looking at:
 
 ### 2. Fix flaws and crucial aspects
 
-Based on our findings, we will begin by fixing what is crucial.
+Based on our findings, we begin by fixing what is crucial.
 
 * Fix the critical issues first.
 * Add the missing basic components.
@@ -22,7 +24,7 @@ Based on our findings, we will begin by fixing what is crucial.
 
 ### 3. Add missing features
 
-Once the SOC system is running, we will use the impressions formed in Section 1 to add features that make its findings easier to read and understand.
+Once the SOC system is running, we use the impressions formed in Section 1 to add features that make its findings easier to read and understand.
 
 Ideas may include:
 * Converting measurable data into clear charts, graphs, and statistical summaries.
