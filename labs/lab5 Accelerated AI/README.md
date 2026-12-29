@@ -1,251 +1,120 @@
-# Lab 3.1 — Event-Driven Cybersecurity Pipeline with Kafka and Tracing
+# Lab 5 — High-Load ML Cybersecurity Testbed
 
-## Overview
+## What This Laboratory Is About
 
-In this laboratory assignment, you will build and explore a **simplified cybersecurity analysis pipeline** based on **event streaming and asynchronous processing**.
+This laboratory is a **hands-on load-testing and performance-engineering testbed** for an event-driven, AI-assisted cybersecurity pipeline.
 
-The goal of this lab is **not** to train advanced machine learning models, but to help you understand:
+Instead of focusing on training complex deep-learning models, this lab lets you **stress-test an ML detection pipeline under realistic and adversarial traffic**, observe where and why it breaks, and systematically apply **high-load ML infrastructure optimizations** (micro-batching, compiled tree runtimes, decoupled dynamic-batching model serving, horizontal consumer-group scaling, and trace sampling) — all on a standard **CPU-only laptop** (Windows, macOS, or Linux, with only 2 lightweight Docker containers).
 
-* how **high-load cybersecurity pipelines** are constructed,
-* why **message queues** (Kafka) are used instead of direct function calls,
-* how **pipeline stages are decoupled**,
-* and how **distributed tracing** (Jaeger) helps to understand pipeline execution.
+The testbed mirrors a real-world **SOC / SIEM streaming analytics stand** composed of four core layers:
 
-This lab serves as a **conceptual foundation** for later assignments, where GPU acceleration and performance monitoring will be added.
-
----
-
-## Learning Objectives
-
-After completing this lab, you should be able to:
-
-* Explain why **queues are used in cybersecurity systems** (SIEM, SOC pipelines).
-* Design a **multi-stage event-driven pipeline** using Kafka.
-* Separate **data generation**, **processing**, and **analysis** stages.
-* Understand the role of **distributed tracing** in complex pipelines.
-* Map network events to **MITRE ATT&CK tactics and techniques**.
-* Reason about **throughput, latency, and decoupling** in high-load systems.
+1. **Load & Telemetry Generator** (`Locust`) — simulates corporate workstations and compromised hosts streaming security events at controllable rates and burst shapes.
+2. **Event Streaming Broker** (`Redpanda`) — decouples event ingestion from ML analysis, buffers traffic spikes, and partitions streams for parallel consumption.
+3. **ML Analyzer & Model Serving Layer** (`AI Worker` + optional `Dynamic Batching Server`) — encodes features, scores anomalies with `IsolationForest` (`sklearn` or compiled `Treelite`), and enriches detections with **MITRE ATT&CK** tactics and techniques.
+4. **Observability & Benchmarking Stack** (`ClickStack` + thin `Streamlit` companion) — collects real-time **Metrics, Distributed Traces, and SIEM Alert Logs** via OpenTelemetry into ClickHouse, visualizes pipeline health live, and exports quantitative run comparisons for your lab report.
 
 ---
 
-## Conceptual Architecture
+## Course defaults and pass criteria
 
-The pipeline you will work with has the following structure:
+| Load per user | Workload mix | Trace sampling | Drain window | Course SLA |
+|---|---|---|---|---|
+| 5 HTTP requests/s | 30% compromised users | 10% of POSTs | Up to 15 s | Event p95 ≤ 1,000 ms **and** peak lag ≤ 500 events |
 
-```
-[ Data Generator ]
-        |
-        v
-     Kafka
-        |
-        v
-[ Packet Classifier ]
-        |
-        v
-  Local Storage (CSV)
-        |
-        v
-[ Statistics & Analysis ]
-```
+At 40 users and 5 events per POST, the target is 200 RPS or 1,000 EPS. Compare that with successful RPS in Locust, scored EPS in Streamlit and queue growth in ClickStack. Use the [student guide](STUDENT_GUIDE.md) for the six configurations. Record a fresh run ID each time.
 
-In parallel, **Jaeger** is used to trace how data flows through the pipeline.
+## System Components
 
-Important distinction:
-
-* **Kafka + Redpanda Console** → show *what data flows*
-* **Jaeger** → shows *how the pipeline executes*
+| Component | Role in the Testbed | How It Runs | Port / Interface |
+|---|---|---|---|
+| **Locust** (`src/lab5/locustfile.py`) | **Load & Data Generator.** Simulates healthy endpoints (`NormalWorkstationUser`) and compromised hosts (`CompromisedHostUser`) sending synthetic Windows/login telemetry via HTTP POST. Controls the arrival rate, load shape, attack ratio and `run_id`. | Local Python (`uv run locust ...`) | Web UI: `http://localhost:8089` |
+| **Redpanda** (`compose.yml`) | **Streaming Message Broker.** Kafka-compatible queue. Locust writes over HTTP (`Pandaproxy`), workers read over the native Kafka protocol as a consumer group. Buffers bursts and provides 1-partition (`secops.raw.1p`) and 4-partition (`secops.raw.4p`) topics. | Docker container (`lab5-redpanda`) | HTTP Proxy: `:8082`<br>Kafka API: `:9092`<br>*(Optional Console: `:8081`)* |
+| **AI Worker(s)** (`src/lab5/worker.py`) | **Stream Analyzer & Detector.** Consumes event batches from Redpanda, runs feature encoding + anomaly scoring (`sklearn-single`, `sklearn-batch`, `treelite`, or `remote`), maps anomalies to MITRE ATT&CK, computes queue/processing latency, utilization, and lag, and emits OpenTelemetry signals. | Locust subprocess, 1–8 workers | Terminal CLI |
+| **Dynamic Batching Server** (`src/lab5/server.py`) | **Decoupled Model Server ("Mini-Triton").** Optional serving component (Stage 5). Loads the compiled `Treelite` model once, receives concurrent HTTP inference requests from multiple workers, coalesces them into a single vectorized batch within `max_wait_ms`, and links its execution span into the distributed trace. | Started by Locust for `remote` | HTTP API: `http://localhost:8095` (`/health`, `/v1/infer`) |
+| **ClickStack Local** (`compose.yml`) | **Observability & SIEM Platform.** All-in-one OpenTelemetry Collector (`:4318`), ClickHouse analytical database (`:8123`), and HyperDX Web UI (`:8080`, no login required). Stores and visualizes live Metrics, end-to-end Trace Waterfalls, and searchable MITRE Alert Logs. | Docker container (`lab5-clickstack`) | Web UI: `http://localhost:8080`<br>OTLP HTTP: `:4318`<br>ClickHouse: `:8123` |
+| **Streamlit Companion** (`app.py`) | **Before / After Bench Tool.** Used *before* streaming to train `IsolationForest`, export `Treelite` (`.tl`), and run offline CPU batch benchmarks; used *after* streaming to compare multiple `run_id`s from ClickHouse, check SLA pass/fail, and download comparison CSVs. | Local Python (`uv run streamlit run app.py`) | Web UI: `http://localhost:8501` |
 
 ---
 
-## Scenario
+## Overall Workflow
 
-You are building a **toy cybersecurity analytics pipeline** that classifies network-like events according to the **MITRE ATT&CK framework**.
-
-Each event represents a simplified “packet” or security-relevant activity (e.g., suspicious connection, authentication anomaly, scanning behavior).
-
-The system must:
-
-1. Ingest events asynchronously.
-2. Process and classify them independently.
-3. Store results for later analysis.
-4. Provide visibility into pipeline execution.
-
-This architecture mirrors real-world SOC / SIEM systems, only at a smaller and more understandable scale.
-
----
-
-## Tools and Technologies
-
-This lab uses the following components:
-
-* **Docker Compose** — to run the full pipeline
-* **Kafka (KRaft mode)** — message queue
-* **Redpanda Console** — Kafka event viewer
-* **Jaeger** — distributed tracing UI
-* **JupyterLab** — development and execution environment
-* **Python** — pipeline logic
-* **CSV files** — persistent storage (for simplicity)
-
-> We intentionally use CSV files instead of databases to keep the focus on **pipeline design**, not database administration.
-
----
-
-## Repository Structure
-
-```
-.
-├── compose.yml
-├── notebooks/
-│   └── 1. Mittre classification
-│       ├── Producer.ipynb
-│       ├── Consumer_Classifier.ipynb
-│       └── Statistics.ipynb
-├── data/
-│   ├── raw_packets.csv
-│   └── classified_packets.csv
-└── README.md
+```text
+  [1. Load Generation]            [2. Buffering & Partitioning]            [3. ML Analysis & Serving]
+┌──────────────────────┐  HTTP   ┌─────────────────────────────┐  Kafka  ┌─────────────────────────────┐
+│ Locust (:8089)       │ ──────► │ Redpanda (:8082 / :9092)    │ ──────► │ AI Worker(s) (1..N procs)   │
+│ • NormalWorkstation  │  POST   │ • secops.raw.1p (1 part.)   │  poll   │ • Feature encoding (NumPy)  │
+│ • CompromisedHost    │  +_meta │ • secops.raw.4p (4 parts.)  │  batch  │ • Anomaly scoring:          │
+│ • Load Shapes / UI   │         │                             │         │   - sklearn-single / batch  │
+└──────────┬───────────┘         └─────────────────────────────┘         │   - treelite (C++ CPU)      │
+           │                                                             │   - OR remote (:8095) ──┐   │
+           │ OTLP HTTP (:4318)                                           └────────────┬────────────┘   │
+           │ (Producer Spans & Counters)                                              │                ▼
+           │                                                                          │    ┌───────────────────────┐
+           │                                   OTLP HTTP (:4318)                      │    │ Dynamic Batch Server  │
+           │                      (Consumer Spans, Histograms, Gauges, MITRE Logs)    │    │ :8095 (mini-Triton)   │
+           ▼                                                                          ▼    └───────────┬───────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────┴───────────┐
+│                                   [4. Observability & Post-Analysis]                                             │
+│   ClickStack (:8080)  ◄── Live Dashboards, 3-Service Trace Waterfalls, SIEM Alert Search                         │
+│   ClickHouse (:8123)  ──► Streamlit Companion (:8501) & `lab5-export` (Run Comparison, SLA Check, CSV Export)    │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* All notebooks are stored in a **local volume** mounted into JupyterLab.
-* All intermediate and final results are stored locally.
+### Typical Experiment Lifecycle
+1. **Prepare (`Before`):** Start Docker infrastructure (`Redpanda` + `ClickStack`), sync the local `uv` environment, train the model, and import `dashboards/lab5_clickstack.json` into ClickStack.
+2. **Configure the experiment** in the Locust Web UI. Select the load profile, topic, ML engine and worker settings together.
+3. **Start the test** in Locust and watch Locust ingestion stats alongside ClickStack dashboards. Locust waits for worker readiness, generates traffic, allows time for backlog recovery and stops the processes.
+4. **Analyze & Report (`After`):** Inspect Trace Waterfalls and MITRE alert logs in ClickStack, compare all `run_id`s in Streamlit Tab 2 (`:8501`) or via `uv run lab5-export`, and document your findings in your GitHub repository report.
 
 ---
 
-## Pipeline Stages
+## Documentation Map
 
-### 1. Data Producer (`Producer.ipynb`)
+Read the documentation in this order:
 
-Responsibilities:
-
-* Read or generate synthetic network / packet-like events.
-* Assign unique event IDs.
-* Send events to a Kafka topic (e.g. `events.raw`).
-
-Key idea:
-
-> The producer **does not know** who will process the data.
+1. **[STUDENT_GUIDE.md](STUDENT_GUIDE.md)** — **Start here.** Setup, a guided exercise for every tool, reference experiments with expected results, **requirements for designing your own custom load experiment**, **GitHub submission instructions** (for `student-repositories.md`), report template, analysis questions, troubleshooting, and grading rubric.
+2. **[THEORY.md](THEORY.md)** — **Core Concepts & Observability Reference.** Covers high-load systems theory (arrival/service rates, Little's Law, queue dynamics, latency decomposition, Amdahl's Law, batching vs serving), observability pillars (Metrics, Traces, Logs, sampling), **how every concept is implemented in Lab 5 and where to inspect it**, and **every knob for controlling load and pipeline tuning**.
+3. **[dashboards/lab5_clickstack.json](dashboards/lab5_clickstack.json)** — [Import the dashboard](http://localhost:8080/dashboards/import) to see four summary cards and nine analysis panels. [Preview the SOC dashboard](docs/images/soc_dashboard.jpg).
 
 ---
 
-### 2. Consumer & Classifier (`Consumer_Classifier.ipynb`)
+## Quick Start
 
-Responsibilities:
+### Prerequisites
+- **Docker Desktop** (running)
+- **[uv](https://docs.astral.sh/uv/)** (`>= 0.5`)
 
-* Consume events from Kafka.
-* Perform lightweight classification.
-* Map events to **MITRE ATT&CK tactics / techniques**.
-* Emit traces to **Jaeger**.
-* Save classification results to a local CSV file.
-
-Key idea:
-
-> The consumer works **independently** of the producer and can be scaled or replaced.
-
----
-
-### 3. Statistics & Analysis (`Statistics.ipynb`)
-
-Responsibilities:
-
-* Load processed results from CSV.
-* Compute basic statistics:
-
-  * class distribution,
-  * frequency of MITRE tactics,
-  * processing counts.
-* Visualize results using simple plots.
-
-Key idea:
-
-> Analysis happens **after** the pipeline, not inside it.
-
----
-
-## Tracing with Jaeger
-
-Each processed batch or event should generate **Jaeger spans**, for example:
-
-* `kafka.consume`
-* `classification`
-* `storage.write`
-
-Using Jaeger, you should be able to:
-
-* See the **order of pipeline stages**.
-* Observe **latency per stage**.
-* Understand how a single event moves through the system.
-
-Jaeger UI is available at:
-
+### 1. Start Docker Infrastructure (2 containers)
+```bash
+docker compose up -d
 ```
-http://localhost:16686
+Check `docker compose ps` and wait for both `lab5-redpanda` and `lab5-clickstack` to become `healthy`. *(Optional: `docker compose --profile debug up -d` also starts Redpanda Console on `:8081`.)*
+
+### 2. Install Local Dependencies & Train Model
+```bash
+uv sync
+uv run lab5-train
 ```
 
----
+### 3. Open the monitoring tools
 
-## Kafka Event Inspection
-
-Kafka topics and messages can be inspected using **Redpanda Console**:
-
-```
-http://localhost:8080
+```bash
+uv run streamlit run app.py
 ```
 
-You are encouraged to:
+Leave [Streamlit](http://localhost:8501) running for offline benchmarks and run comparisons. Use the sidebar to open [ClickStack import](http://localhost:8080/dashboards/import). Import [lab5_clickstack.json](dashboards/lab5_clickstack.json) once. Use the same Run Id in the charts, alerts and traces filters.
 
-* Inspect raw events.
-* Inspect classified events (if you use a second topic).
-* Compare Kafka messages with stored CSV data.
+### 4. Start Locust in a second terminal
+```bash
+uv run locust -f src/lab5/locustfile.py --web-host 127.0.0.1
+```
 
----
+Open [Locust](http://127.0.0.1:8089), expand **Custom parameters** and follow the [warm-up](STUDENT_GUIDE.md#12-locust--generate-load) and [six experiment configurations](STUDENT_GUIDE.md#part-2--reference-experiments). Leave Locust open between tests. It starts the workers and optional local model server automatically. The guide also shows a headless CLI run.
 
-## Assignment Tasks
+Read [locustfile.py](src/lab5/locustfile.py) before experimenting. Follow a request from the simulated workstation through Redpanda to [worker.py](src/lab5/worker.py). The worker reads a batch, calls [the scoring engine](src/lab5/engines.py), records latency and anomalies, then commits Kafka offsets. [pipeline.py](src/lab5/pipeline.py) manages the subprocesses.
 
-### Mandatory Tasks
-
-1. Run the full pipeline using `docker compose`.
-2. Generate and publish events to Kafka.
-3. Consume and classify events.
-4. Store classification results locally.
-5. Visualize basic statistics.
-6. Inspect:
-
-   * Kafka topics in Redpanda Console,
-   * traces in Jaeger.
-
----
-
-### Conceptual Questions (to be answered in the report)
-
-* Why is Kafka used instead of direct function calls?
-* What happens if the consumer is slower than the producer?
-* How does tracing help debug pipeline behavior?
-* Which pipeline stages could be scaled independently?
-* How would this pipeline change in a real SOC system?
-
----
-
-## Notes and Constraints
-
-* This lab **does not require GPU acceleration**.
-* Model quality is **not graded**.
-* Focus on **architecture and reasoning**, not ML performance.
-* Code clarity and pipeline correctness matter more than optimization.
-
----
-
-## What Comes Next
-
-In the next lab, this pipeline will be extended with:
-
-* GPU-accelerated data processing (cuDF),
-* accelerated model inference,
-* performance metrics and monitoring,
-* throughput and latency analysis.
-
----
-
-## Key Takeaway
-
-> **In cybersecurity, pipelines matter more than models.**
-> This lab teaches you how such pipelines are built, observed, and reasoned about.
+### 5. Run the Tests (optional)
+```bash
+uv sync --extra dev
+uv run pytest -q
+```
