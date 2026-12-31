@@ -45,11 +45,14 @@ answer check.
 | **Offline demo** | Scripted stand-ins | `FakeOpenMeteo` (a few places, fixed values) | Nothing |
 | **Live** | Groq (`GROQ_DEFENDER_MODEL`, `GROQ_CLIMATE_MODEL`) | Open-Meteo geocoding + forecast APIs (free, no key) | Groq key(s) |
 
-For live mode, put your real values in `.env.local`, which git ignores. `.env`
-is only a template.
+Offline mode needs no settings. For live mode, create a file named `.env.local`
+in this folder with the values below. Git ignores every `.env` file, so the keys
+stay on your computer.
 
 ```dotenv
 APP_MODE=live
+GROQ_DEFENDER_MODEL=openai/gpt-oss-20b
+GROQ_CLIMATE_MODEL=openai/gpt-oss-120b
 GROQ_DEFENDER_API_KEY=...
 GROQ_CLIMATE_API_KEY=...      # the same free Groq key can be used twice
 ```

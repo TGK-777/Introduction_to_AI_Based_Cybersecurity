@@ -27,7 +27,6 @@ Thumbs.db
 # Environment and secrets
 .env
 .env.*
-!.env.example
 
 # Runtime and generated data
 exports/

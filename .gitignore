@@ -1,1 +1,5 @@
 .claude/
+
+# Environment files: never committed, templates included
+.env
+.env.*

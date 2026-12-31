@@ -110,7 +110,7 @@ def _error_code(exc: Exception) -> str:
 
 
 def load_config() -> dict[str, str]:
-    """`.env` holds the template; `.env.local` (git-ignored) overrides it."""
+    """Settings from `.env` (optional), overridden by `.env.local`. Git ignores both."""
     merged: dict[str, str] = {}
     for name in (".env", ".env.local"):
         merged.update({k: v for k, v in dotenv_values(PROJECT_DIR / name).items() if v is not None})
