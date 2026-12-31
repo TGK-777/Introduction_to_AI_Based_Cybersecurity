@@ -1,32 +1,10 @@
-# Morpheus Lite Laboratory v1.0
+# Morpheus Lite Agentic SOC v1.0
 
-Morpheus Lite Laboratory is a stable, governance-aware, AI-native Security Operations Center (SOC) environment for cybersecurity education and human-AI collaboration research.
-
-The laboratory lets students follow a complete workflow:
-
-```text
-Telemetry -> Redpanda/Kafka -> AI detection -> Threat investigation
-          -> Responsible AI policy -> Explainable AI -> Meta-AI review
-          -> Human decision -> Audit and research export
-```
-
-> Morpheus Lite Laboratory is an educational and research system. It must not be used to monitor or control production infrastructure.
+Morpheus Lite Agentic SOC models an AI-assisted SOC workflow while preserving human authority over consequential decisions. It is designed for education, controlled experimentation, and research on human-AI collaboration.
 
 ![Morpheus Lite Laboratory overview](docs/assets/morpheus_lite_laboratory_overview.png)
 
-## Laboratory learning goals
-
-Students learn to:
-
-- interpret cybersecurity telemetry and anomaly alerts;
-- distinguish model output from supporting evidence;
-- examine an AI-generated explanation critically;
-- apply Responsible AI policy constraints;
-- make and justify a human decision;
-- trace one case across agents and Kafka topics;
-- reflect on human oversight, Meta-AI skills, and decision sovereignty.
-
-## Stable laboratory scope
+## Stable scope
 
 The v1.0 baseline includes:
 
@@ -76,7 +54,7 @@ pip install -e ".[research,dev]"
 pytest -q
 ```
 
-### 3. Run the laboratory
+### 3. Run the soc
 
 Use a separate terminal for each Python service.
 
@@ -103,20 +81,6 @@ Open:
 - Redpanda Console: `http://localhost:8080`
 
 In the dashboard, select **Fetch new cases from Kafka**.
-
-## Student workflow
-
-1. Select an alert in **All Cases**.
-2. Confirm that the same `alert_id` appears as the active alert and in **Case Details**.
-3. Read the XAI explanation and supporting evidence.
-4. Review the RAI decision and Meta-AI assessment.
-5. Choose a human decision.
-6. Write an evidence-based justification.
-7. Record the decision.
-8. Verify the decision in `human.decisions` and `data/audit.jsonl`.
-9. Export the research data.
-
-The full procedure is in [Student Laboratory Guide](docs/STUDENT_LABORATORY_GUIDE.md).
 
 ## Core identifiers
 
@@ -187,4 +151,4 @@ Generated research records may include alert identifiers, model and agent output
 
 ## Freeze policy
 
-Morpheus Lite Laboratory v1.0 is the stable teaching baseline. Changes to this release should be limited to critical bug fixes, security corrections, installation fixes, and documentation corrections that do not break the frozen event and research schemas. New features should be developed in a later version or branch.
+Morpheus Lite v1.0 is the stable teaching baseline. Changes to this release should be limited to critical bug fixes, security corrections, installation fixes, and documentation corrections that do not break the frozen event and research schemas. New features should be developed in a later version or branch.

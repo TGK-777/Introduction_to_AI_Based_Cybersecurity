@@ -2,7 +2,7 @@
 
 Our project aims to make a SOC system better by taking an existing SOC and redesigning its architecture based on our findings.
 
-**Existing SOC:** [Lab 2a — Morpheus Lite Agentic SOC](https://github.com/TGK-777/Introduction_to_AI_Based_Cybersecurity/tree/main/Our%20Labs/Lab2/Lab2a)
+**Existing SOC:** [Lab 2a — Morpheus Lite Agentic SOC](https://github.com/TGK-777/Introduction_to_AI_Based_Cybersecurity/tree/main/Project/Morpheus%20Lite%20Agentic%20SOC)
 
 Our plan consists of three main stages:
 
